@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="menu" class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-secondary">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold text-success" th:href="@{/}">STORAGECRAFT</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarMenu">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/}">Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/items}">Inventario</a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Consultas Cascada</a>
+                    <ul class="dropdown-menu dropdown-menu-dark">
+                        <li><a class="dropdown-item" th:href="@{/consultas/ubicacion}">Por Ubicación (Almacén → Cofre)</a></li>
+                        <li><a class="dropdown-item" th:href="@{/consultas/catalogo}">Por Catálogo (Categoría → Ítem)</a></li>
+                    </ul>
+                </li>
+                <li class="nav-item" th:if="${esOperador}">
+                    <a class="nav-link text-danger" th:href="@{/dispositivos}">Dispositivos Redstone</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/transacciones}">Historial</a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Reportes Gráficos</a>
+                    <ul class="dropdown-menu dropdown-menu-dark">
+                        <li><a class="dropdown-item" th:href="@{/reportes/inventario}">Stock y Capacidad</a></li>
+                        <li><a class="dropdown-item" th:href="@{/reportes/movimientos}">Flujo Semanal</a></li>
+                    </ul>
+                </li>
+            </ul>
+
+            <div class="d-flex align-items-center gap-3" th:if="${usuarioActual != null}">
+                <span class="badge" th:classappend="${esOperador} ? 'bg-danger' : 'bg-primary'" th:text="${rolEtiqueta}"></span>
+                <span class="text-light small" th:text="${usuarioActual}"></span>
+                <form th:action="@{/logout}" method="post" class="m-0">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Salir</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</nav>
+</body>
+</html>

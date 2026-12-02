@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Consulta por Ubicación | StorageCraft</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<div th:replace="~{fragmentos/navbar :: menu}"></div>
+
+<div class="container py-4">
+    <h2 class="text-info mb-1">Consulta en Cascada: Ubicación Espacial</h2>
+    <p class="text-secondary small mb-4">Filtra jerárquicamente Almacén → Sección → Cofre utilizando proyección DTO.</p>
+
+    <div class="card border-secondary mb-4">
+        <div class="card-body row g-3">
+            <div class="col-md-4">
+                <label class="form-label">1. Almacén</label>
+                <select id="selectAlmacen" class="form-select">
+                    <option value="">-- Todos los almacenes --</option>
+                    <option th:each="a : ${almacenes}" th:value="${a}" th:text="${a}"></option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">2. Sección / Pasillo</label>
+                <select id="selectSeccion" class="form-select" disabled>
+                    <option value="">-- Seleccione almacén primero --</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">3. Cofre</label>
+                <select id="selectCofre" class="form-select" disabled>
+                    <option value="">-- Seleccione sección primero --</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-dark table-striped align-middle border border-secondary">
+            <thead>
+            <tr>
+                <th>Ítem</th>
+                <th>Categoría</th>
+                <th>Almacén</th>
+                <th>Sección</th>
+                <th>Cofre</th>
+                <th>Cantidad</th>
+                <th>Ocupación (DTO)</th>
+            </tr>
+            </thead>
+            <tbody id="tablaResultados">
+            <tr th:each="r : ${resultados}">
+                <td class="fw-bold" th:text="${r.itemNombre}"></td>
+                <td><span class="badge bg-primary" th:text="${r.categoria}"></span></td>
+                <td th:text="${r.almacen}"></td>
+                <td th:text="${r.seccion}"></td>
+                <td th:text="${r.cofre}"></td>
+                <td th:text="${r.cantidad}"></td>
+                <td>
+                    <span class="badge"
+                          th:classappend="${r.estadoCapacidad == 'CRÍTICO'} ? 'bg-danger' : (${r.estadoCapacidad == 'ALTO'} ? 'bg-warning text-dark' : 'bg-success')"
+                          th:text="${r.porcentajeOcupacion} + '% (' + ${r.estadoCapacidad} + ')'"></span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const selAlmacen = document.getElementById('selectAlmacen');
+    const selSeccion = document.getElementById('selectSeccion');
+    const selCofre = document.getElementById('selectCofre');
+    const tbody = document.getElementById('tablaResultados');
+
+    selAlmacen.addEventListener('change', async () => {
+        const almacen = selAlmacen.value;
+        selCofre.innerHTML = '<option value="">-- Todos los cofres --</option>';
+        selCofre.disabled = true;
+
+        if (!almacen) {
+            selSeccion.innerHTML = '<option value="">-- Seleccione almacén primero --</option>';
+            selSeccion.disabled = true;
+        } else {
+            const resp = await fetch(`/consultas/api/secciones?almacen=${encodeURIComponent(almacen)}`);
+            const secciones = await resp.json();
+            selSeccion.innerHTML = '<option value="">-- Todas las secciones --</option>' +
+                secciones.map(s => `<option value="${s}">${s}</option>`).join('');
+            selSeccion.disabled = false;
+        }
+        await actualizarTabla();
+    });
+
+    selSeccion.addEventListener('change', async () => {
+        const almacen = selAlmacen.value;
+        const seccion = selSeccion.value;
+
+        if (!seccion) {
+            selCofre.innerHTML = '<option value="">-- Seleccione sección primero --</option>';
+            selCofre.disabled = true;
+        } else {
+            const resp = await fetch(`/consultas/api/cofres?almacen=${encodeURIComponent(almacen)}&seccion=${encodeURIComponent(seccion)}`);
+            const cofres = await resp.json();
+            selCofre.innerHTML = '<option value="">-- Todos los cofres --</option>' +
+                cofres.map(c => `<option value="${c}">${c}</option>`).join('');
+            selCofre.disabled = false;
+        }
+        await actualizarTabla();
+    });
+
+    selCofre.addEventListener('change', actualizarTabla);
+
+    async function actualizarTabla() {
+        const params = new URLSearchParams({
+            almacen: selAlmacen.value,
+            seccion: selSeccion.value,
+            cofre: selCofre.value
+        });
+        const resp = await fetch(`/consultas/api/por-ubicacion?${params.toString()}`);
+        const datos = await resp.json();
+
+        tbody.innerHTML = datos.map(r => {
+            const badge = r.estadoCapacidad === 'CRÍTICO' ? 'bg-danger' :
+                          r.estadoCapacidad === 'ALTO' ? 'bg-warning text-dark' : 'bg-success';
+            return `<tr>
+                <td class="fw-bold">${r.itemNombre}</td>
+                <td><span class="badge bg-primary">${r.categoria}</span></td>
+                <td>${r.almacen}</td>
+                <td>${r.seccion}</td>
+                <td>${r.cofre}</td>
+                <td>${r.cantidad}</td>
+                <td><span class="badge ${badge}">${r.porcentajeOcupacion}% (${r.estadoCapacidad})</span></td>
+            </tr>`;
+        }).join('') || '<tr><td colspan="7" class="text-center text-secondary">Sin resultados</td></tr>';
+    }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
